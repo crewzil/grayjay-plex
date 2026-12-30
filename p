@@ -5,10 +5,10 @@
 	"authorUrl": "",
 	"platformUrl": "https://app.plex.tv/",
 	"scriptUrl": "./PlexScript.js",
-	"version": 4,
+	"version": 5,
 	"iconUrl": "./Plex.png",
 	"id": "e2b7c9f4-5d18-4c63-9a02-7f1b3e6d8c55",
-	"scriptSignature": "XvqyxOnuN5QeoaJ2BQ5f+BqywaRcff6GvKrQ6rWpWkERG2ItGvHiSvvoajkPJ+zVaQSIztLAHip/MJyx9rF3n4O4dGaOfVZhpNVUwk8ilwgsO0tO2EYdXdApKw+n+oIAu6POsUNjc4itmrGFQwLMzPUcNsbmSURnYXzcGZOz3o+Oo4W1skDUW0dj6LZ2dXK8KMqn/+5bziZlHiEMaq68UjBVa1SO/ilApn+P4G0SAu+r05nEZfTOqrnYQXfCbvbsqmucw05+3Ul4ogJgmBsoZiW6g3lL/nibCAPVh27OHevfRhjsKrlMvOXDhO8GM8jncAVGiVULN3OEK52ZRqgGKA==",
+	"scriptSignature": "LKxpIDfb5MhCqDgnskPGVzw8pbWFZ/qyhIZgovs1Sp7flymBI0RrP9C3OQeMfQwYa0EnJjjkdHOtKei3QIgkU6VHtTdPTK/0ASLcxNkQOT9QcfJ6B3ps+GEcjG4h6qFdRdvNn41dkSwvWXQsPwQFnrAW+2G0a1zvN+TzsE7XoSmQ75wakFoScnjzmFJOzLOf+6KX2/3t5a5bsg0aBanYEp5dDk7mRfCkuL3klKu+dPaOGWKBnJ2vQtATV9gr4lMO/rbSWMhgEVc1D/winvm3oxxCR0BtTGh9tHzi6u9T5W1+7BUHRg/liie5aCH7X1vvhaZqDvEuSltX13b+o2EeVg==",
 	"scriptPublicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuUNua/+rthxmSCgp9ghlI1l+xpba7g5QB/xMftWjEq4eMo/pBgxmGMbR6pu6M5AkgP+v8CD4i6BLArwjNfP5md4Hb9Md3FnEcFRGpQywd4C5TpNPmd30K6BVjmLy+hdEiyFBffT8Uml7UVpZ6u08dNrbZAzXAjSKWlQFFNK1zyiHQH7XzjRv9fdikMlfWk3pjb4v4amYz+vgcHcLkTLthnFmnXCzvLhocflaXiwXx4oqOFECZLMJV28253JmkWFgPMYfcbQeQgBMIVEhCu4yedwvFCUHzoJfyqTVrxmvSR7Y6aQYVps4pAdMrm+4apNrpRhN1QpS9MzoYVTcxI/ihQIDAQAB",
 	"packages": [
 		"Http"
@@ -96,6 +96,19 @@
 			"type": "Header"
 		},
 		{
+			"variable": "startQuality",
+			"name": "Start videos at",
+			"description": "The best quality can use a lot of mobile data on a phone.",
+			"type": "Dropdown",
+			"options": [
+				"Best quality in Plex",
+				"1080p",
+				"720p",
+				"Grayjay's own setting"
+			],
+			"default": "0"
+		},
+		{
 			"variable": "directSound",
 			"name": "Sound this device plays by itself",
 			"description": "Files with other sound start as \"Original picture, converted sound\". You can always pick another one under quality.",
@@ -159,6 +172,9 @@
 		],
 		"4": [
 			"Clearer wording for TVs"
+		],
+		"5": [
+			"Videos start at the best quality instead of 720p"
 		]
 	}
 }

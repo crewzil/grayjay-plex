@@ -16,7 +16,7 @@
  */
 
 const PLATFORM = "Plex";
-const VERSION = "4";
+const VERSION = "5";
 const PAGE_SIZE = 30;
 const FETCHES_PER_PAGE = 5;          // most requests one feed makes to fill one page
 const PROBE_TIMEOUT_MS = 6000;
@@ -1078,8 +1078,25 @@ function videoSources(item, media) {
 		}
 	});
 	// Grayjay looks at the last source for the best size, then takes the first one of that size.
+	markStart(sources);
 	return sources.map((x, at) => Object.assign(x, { at }))
 		.sort((a, b) => a.height - b.height || a.rank - b.rank || a.at - b.at).map((x) => x.made);
+}
+
+/**
+ * Marks the version to start with. Without a mark Grayjay aims for its own default,
+ * 720p, and on a TV its quality menu then offers nothing above that.
+ */
+function markStart(sources) {
+	const limit = [Infinity, 1080, 720, null][choice("startQuality")];
+	if (limit === null) return;
+	const fits = sources.filter((x) => x.height <= limit);
+	const pool = fits.length ? fits : sources;
+	const height = Math.max(...pool.map((x) => x.height));
+	const best = pool.filter((x) => x.height === height);
+	const rank = Math.min(...best.map((x) => x.rank));
+	const same = best.filter((x) => x.rank === rank);
+	(rank === 3 ? same[same.length - 1] : same[0]).made.priority = true; // of several conversions, the sharpest
 }
 
 /** Wide films are 1920x800 and the like. Naming the usual size keeps them from losing to a conversion. */

@@ -51,6 +51,7 @@ The source may contact plex.tv, plex.direct and usbx.me, and nothing else. For a
 
 ## Good to know
 
+- Videos start at the best quality in Plex. "Start videos at" in the settings can hold them to 1080p or 720p, for slow connections or mobile data.
 - Files with Dolby or DTS sound start with converted sound, because many phones play them silently. Every version is under the quality button.
 - Subtitle files beside a video show in Grayjay's subtitle list. Subtitles inside the video file need the Subtitle language setting, and Plex then draws them into the picture.
 - Watching progress is saved to Plex. A setting turns this off.
