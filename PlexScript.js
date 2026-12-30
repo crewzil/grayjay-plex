@@ -16,7 +16,7 @@
  */
 
 const PLATFORM = "Plex";
-const VERSION = "2";
+const VERSION = "3";
 const PAGE_SIZE = 30;
 const FETCHES_PER_PAGE = 5;          // most requests one feed makes to fill one page
 const PROBE_TIMEOUT_MS = 6000;
@@ -40,6 +40,7 @@ const DEFAULT_KEEP = "Drive to Survive, F1 Academy";
 let cfg = {};
 let opts = {};
 let session = null;                  // { server, libs, clientId, link }
+let guest = null;                    // a sign-in made without Grayjay's Login: { id, code, until, clientId, token }
 
 // ---------------------------------------------------------------------------
 // Entry points
@@ -49,35 +50,41 @@ source.enable = function (config, settings, savedState) {
 	cfg = config || {};
 	opts = settings || {};
 	session = null;
+	guest = null;
 	if (savedState) {
 		try {
-			const state = JSON.parse(savedState);
-			if (state && state.server && state.libs) session = state;
+			const state = JSON.parse(savedState) || {};
+			if (state.session && state.session.server && state.session.libs) session = state.session;
+			if (state.guest) guest = state.guest;
 		} catch (e) { /* a fresh start is fine */ }
 	}
 };
-source.disable = function () { session = null; };
+source.disable = function () { session = null; guest = null; };
 
 // Grayjay runs several copies of a source. This lets them share one connection.
 // Grayjay keeps it in memory only.
-source.saveState = function () { return session ? JSON.stringify(session) : ""; };
+source.saveState = function () {
+	// Every copy has to wait for the same code, so it is asked for before the first copy is made.
+	if (!session) { try { guestToken(); } catch (e) { note("Plex: no sign-in code yet"); } }
+	return session || guest ? JSON.stringify({ session, guest }) : "";
+};
 
-source.getHome = function () {
+source.getHome = orCode(function () {
 	const s = connect();
 	const parts = [];
 	if (flag("continueWatching", true)) parts.push(new ListFeed(() => continueWatching()));
 	// In the combined source the three take turns, so that new episodes don't crowd out films and races.
 	parts.push(combined() ? new TurnsFeed(PAGES.map((p) => new MergedFeed(recentFeeds(s, p.section)))) : new MergedFeed(recentFeeds(s)));
 	return new FeedPager(parts);
-};
+});
 
 source.searchSuggestions = function () { return []; };
 source.getSearchCapabilities = function () {
 	return { types: [Type.Feed.Mixed], sorts: [], filters: [] };
 };
-source.search = function (query) {
+source.search = orCode(function (query) {
 	return new FeedPager(searchFeeds(clean(query)), true);
-};
+});
 source.searchChannels = function (query) {
 	const s = connect();
 	const q = clean(query);
@@ -92,7 +99,7 @@ source.searchPlaylists = function (query) {
 	return new FeedPager([new MergedFeed(parentFeeds(s, clean(query)), "none")], false, toPlaylist);
 };
 
-source.isContentDetailsUrl = function (url) { return kindOf(url) === "video"; };
+source.isContentDetailsUrl = function (url) { return ["video", "signin"].includes(kindOf(url)); };
 source.isChannelUrl = function (url) { return ["show", "library", "section"].includes(kindOf(url)); };
 source.isPlaylistUrl = function (url) { return ["season", "list", "all"].includes(kindOf(url)); };
 
@@ -105,12 +112,12 @@ source.getChannel = getChannel;
 source.getChannelCapabilities = function () {
 	return { types: [Type.Feed.Mixed], sorts: [Type.Order.Chronological] };
 };
-source.getChannelContents = getChannelContents;
+source.getChannelContents = orCode(getChannelContents);
 source.getChannelPlaylists = getChannelPlaylists;
 source.getSearchChannelContentsCapabilities = function () {
 	return { types: [Type.Feed.Mixed], sorts: [], filters: [] };
 };
-source.searchChannelContents = searchChannelContents;
+source.searchChannelContents = orCode(searchChannelContents);
 source.getPlaylist = getPlaylist;
 
 // "Import subscriptions" offers TV, Movies and Media, or this source's libraries, as pages.
@@ -233,8 +240,11 @@ function keepPattern() { return phrasePattern(split(DEFAULT_KEEP).concat(split(t
 
 function connect() {
 	if (session) return session;
-	if (!bridge.isLoggedIn())
-		throw new ScriptLoginRequiredException("Sign in to Plex: open this source in Grayjay on your phone and press Login. For a TV, then use Send credentials there");
+	if (!guestToken()) {
+		const error = new ScriptLoginRequiredException("Sign in to Plex: press Login on this source, or enter the code that it shows on Home at plex.tv/link");
+		error.needsCode = true;
+		throw error;
+	}
 
 	const server = findServer();
 	const s = {
@@ -264,11 +274,107 @@ function connect() {
 	return s;
 }
 
+// ---------------------------------------------------------------------------
+// Signing in with a code, for screens where Grayjay has no Login (Android TV).
+// The code and the sign-in stay in memory: they end when Grayjay restarts.
+// Grayjay's own Login, or Send credentials from the phone, always comes first.
+// ---------------------------------------------------------------------------
+
+function pinHeaders(clientId) {
+	return {
+		"Accept": "application/json",
+		"X-Plex-Client-Identifier": clientId,
+		"X-Plex-Product": "Grayjay " + (cfg.name || "Plex"),
+		"X-Plex-Version": VERSION,
+		"X-Plex-Platform": "Android",
+		"X-Plex-Device": "Android",
+		"X-Plex-Device-Name": "Grayjay " + (cfg.name || "Plex"),
+	};
+}
+
+/** True when there is a sign-in to use. Otherwise makes sure that a code is waiting. */
+function guestToken() {
+	if (bridge.isLoggedIn()) return true;
+	if (guest && guest.token) return true;
+	if (!guest) {
+		let clientId = "grayjay-";
+		for (let i = 0; i < 4; i++) clientId += hash(Math.random() + "|" + Date.now() + "|" + i);
+		const answer = http.POST(cloud() + "/api/v2/pins", "", pinHeaders(clientId), false);
+		if (!answer.isOk) throw new ScriptException("Plex gave no sign-in code (" + answer.code + "). Try again in a moment");
+		const pin = JSON.parse(answer.body);
+		guest = { id: pin.id, code: pin.code, until: Date.now() + ((Number(pin.expiresIn) || 900) - 15) * 1000, clientId, token: null };
+		watchCode();
+		return false;
+	}
+	return lookAtCode();
+}
+
+function lookAtCode() {
+	if (!guest || guest.token || Date.now() > guest.until) return !!(guest && guest.token);
+	const answer = http.GET(cloud() + "/api/v2/pins/" + guest.id, pinHeaders(guest.clientId), false);
+	if (answer.isOk) guest.token = JSON.parse(answer.body).authToken || null;
+	else if (answer.code === 404) guest.until = 0;
+	return !!guest.token;
+}
+
+/** Keeps looking by itself, so this copy knows of the sign-in even if nobody asks it for anything. */
+function watchCode() {
+	try {
+		bridge.setTimeout(() => {
+			try { lookAtCode(); } catch (e) { /* next round */ }
+			if (guest && !guest.token && Date.now() < guest.until) watchCode();
+		}, 5000);
+	} catch (e) { /* without a timer it looks whenever it is used */ }
+}
+
+/** Runs a list; while there is no sign-in the list holds one card with the code. */
+function orCode(load) {
+	return function () {
+		try { return load.apply(null, arguments); } catch (e) {
+			if (!e || !e.needsCode || !guest) throw e;
+			return new ContentPager([new PlatformVideo(codeCard())], false);
+		}
+	};
+}
+
+function codeCard() {
+	const over = Date.now() > guest.until;
+	const picture = besideConfig("PlexSignIn.png");
+	return {
+		id: new PlatformID(PLATFORM, "signin-" + guest.id, cfg.id),
+		name: guest.token ? "You're signed in. Go back to Home and refresh it"
+			: over ? "This Plex code ran out. Turn this source off and on for a new one"
+			: guest.code + " is your Plex code. Enter it at plex.tv/link, then refresh",
+		thumbnails: new Thumbnails(picture ? [new Thumbnail(picture, 720)] : []),
+		author: new PlatformAuthorLink(new PlatformID(PLATFORM, "signin", cfg.id), "Plex sign-in", "https://app.plex.tv/desktop/#!/", besideConfig("Plex.png")),
+		datetime: Math.floor(Date.now() / 1000),
+		duration: 0,
+		viewCount: -1,
+		url: "https://app.plex.tv/desktop/#!/?x=1&grayjay=" + section() + ".signin." + guest.id,
+		shareUrl: "https://plex.tv/link",
+		isLive: false,
+	};
+}
+
+function codeDetails() {
+	if (!guest) throw new UnavailableException("There is no sign-in waiting");
+	try { lookAtCode(); } catch (e) { /* shows the code again */ }
+	return new PlatformVideoDetails(Object.assign(codeCard(), {
+		description: "1. On your phone or computer, open plex.tv/link and sign in to Plex.\n2. Enter the code above.\n3. Go back to Home here and press refresh.\n\n" +
+			"The code works for about 15 minutes. This sign-in ends when Grayjay restarts. To keep it for good, press Login on this source in Grayjay on your phone, then use Send credentials.",
+		video: new VideoSourceDescriptor([]),
+		rating: null,
+		subtitles: [],
+	}));
+}
+
 function findServer() {
-	const response = http.GET(cloud() + "/api/v2/resources?includeHttps=1&includeRelay=1", {
+	const login = bridge.isLoggedIn();
+	const response = http.GET(cloud() + "/api/v2/resources?includeHttps=1&includeRelay=1", login ? {
 		"Accept": "application/json",
 		"X-Plex-Product": "Grayjay " + (cfg.name || "Plex"),
-	}, true);
+	} : Object.assign(pinHeaders(guest.clientId), { "X-Plex-Token": guest.token }), login);
+	if (!login && [401, 403, 498].includes(response.code)) guest = null;
 	if (response.code === 401 || response.code === 403 || response.code === 498)
 		throw new ScriptLoginRequiredException("Plex no longer accepts this sign-in. Log out of this source and log in again");
 	if (!response.isOk)
@@ -306,7 +412,7 @@ function findServer() {
 			} catch (e) { /* next address */ }
 		}
 	}
-	const error = new ScriptException("Your Plex server \"" + chosen[0].name + "\" can't be reached from this phone right now");
+	const error = new ScriptException("Your Plex server \"" + chosen[0].name + "\" can't be reached from this device right now");
 	error.offline = true;
 	throw error;
 }
@@ -361,6 +467,7 @@ function send(method, path, extra) {
 function check(response) {
 	if (response.code === 401) {
 		session = null;
+		guest = null;
 		throw new ScriptLoginRequiredException("Your Plex server no longer accepts this sign-in. Log out of this source and log in again");
 	}
 	if (response.code === 404) throw new UnavailableException("This is no longer in your Plex library");
@@ -944,6 +1051,7 @@ const SOUND = [
 const PICTURE = ["h264", "hevc", "vp8", "vp9", "av1", "mpeg4"];
 
 function getContentDetails(url) {
+	if (kindOf(url) === "signin") return codeDetails();
 	connect();
 	const { id } = parse(url);
 	const item = one(id, "?includeChapters=1&includeMarkers=1");
