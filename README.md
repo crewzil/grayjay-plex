@@ -16,15 +16,14 @@ Not made or endorsed by Plex or FUTO.
 4. In your phone's browser, open plex.tv/link, sign in and enter the code. Go back to Grayjay, which finishes by itself.
 5. Press **Import Subscriptions** on the source's page and pick TV, Movies and Media. They then sit in Subscriptions as your three folders.
 
-## Install on Android TV
+## Add it to Android TV
 
-1. In Grayjay on the TV, open **Sources**, choose **Add source** and enter the same address.
-2. Open **Home**. A Plex card shows a four-character code.
-3. In your phone's browser, open plex.tv/link, sign in and enter the code. Then press refresh on Home.
+1. On the TV, open **Sources**, choose **Add source** and enter the same address.
+2. On the TV, open **Sync** and turn it on. It shows a QR code.
+3. On the phone, open the **TV** entry in Grayjay's menu, choose **Add TV**, your TV type and **Yes, it's installed**, then **Scan pairing code**. Approve it on the TV.
+4. The phone then asks **Send plugin credentials?** Choose Plex and send. The TV keeps the sign-in.
 
-Grayjay gives a source nowhere to keep this sign-in, so it asks for a new code when Grayjay restarts. To sign in for good, press **Login** on the source in Grayjay on your phone, pair phone and TV with **Sync**, then open **TV** in the phone's menu and press **Send credentials**.
-
-To get the folders on the TV, search for `TV`, `Movies` or `Media`, open the page under Channels and subscribe. They then sit in Subscriptions. Pairing with Sync also brings them across from the phone.
+Grayjay's TV screens can't sign in to a source by themselves. Pairing also brings the three folders across.
 
 To cast instead, use FUTO's FCast Receiver app on the TV. Chromecast can't play many Plex files.
 
