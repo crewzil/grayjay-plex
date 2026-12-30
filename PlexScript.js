@@ -1,8 +1,10 @@
 /*
  * Plex for Grayjay
  *
- * One script, three sources. The source's config says which one it is:
- *   constants.section = "tv" | "movies" | "media"
+ * One script for one combined source, or for three separate ones. The source's
+ * config says which:
+ *   constants.section = "all" | "tv" | "movies" | "media"
+ * The combined source shows TV, Movies and Media as three pages.
  *
  * TV      every series, whatever its language
  * Movies  every film, whatever its language
@@ -14,7 +16,7 @@
  */
 
 const PLATFORM = "Plex";
-const VERSION = "1";
+const VERSION = "2";
 const PAGE_SIZE = 30;
 const FETCHES_PER_PAGE = 5;          // most requests one feed makes to fill one page
 const PROBE_TIMEOUT_MS = 6000;
@@ -22,6 +24,11 @@ const LINK_TOKEN_REUSE_MS = 12 * 60 * 60 * 1000; // Plex keeps them for up to 48
 
 const TYPE = { movie: 1, show: 2, season: 3, episode: 4, artist: 8, album: 9, track: 10 };
 const PLAYABLE = ["movie", "episode", "clip", "track"];
+const PAGES = [
+	{ id: 1, section: "tv", name: "TV", icon: "PlexTV.png", about: "Every series, in every language." },
+	{ id: 2, section: "movies", name: "Movies", icon: "PlexMovies.png", about: "Every film, in every language." },
+	{ id: 3, section: "media", name: "Media", icon: "PlexMedia.png", about: "Everything else: races and other sport, concerts, home videos and music." },
+];
 
 const DEFAULT_EVENTS =
 	"Formula 1, Formula One, Formula 2, Formula 3, Formula E, F1, F2, F3, MotoGP, Moto2, Moto3, Grand Prix, " +
@@ -59,7 +66,8 @@ source.getHome = function () {
 	const s = connect();
 	const parts = [];
 	if (flag("continueWatching", true)) parts.push(new ListFeed(() => continueWatching()));
-	parts.push(new MergedFeed(recentFeeds(s)));
+	// In the combined source the three take turns, so that new episodes don't crowd out films and races.
+	parts.push(combined() ? new TurnsFeed(PAGES.map((p) => new MergedFeed(recentFeeds(s, p.section)))) : new MergedFeed(recentFeeds(s)));
 	return new FeedPager(parts);
 };
 
@@ -76,8 +84,8 @@ source.searchChannels = function (query) {
 	const libraries = myLibraries(s)
 		.filter((lib) => /^librar/i.test(q) || plain(lib.title).includes(plain(q)))
 		.map(libraryChannel);
-	const pager = new ChannelListPager(libraries, parentFeeds(s, q));
-	return pager;
+	const pages = combined() ? PAGES.filter((p) => plain(p.name).includes(plain(q)) || plain(q) === "plex").map(sectionChannel) : [];
+	return new ChannelListPager(pages.concat(libraries), parentFeeds(s, q));
 };
 source.searchPlaylists = function (query) {
 	const s = connect();
@@ -85,7 +93,7 @@ source.searchPlaylists = function (query) {
 };
 
 source.isContentDetailsUrl = function (url) { return kindOf(url) === "video"; };
-source.isChannelUrl = function (url) { return ["show", "library"].includes(kindOf(url)); };
+source.isChannelUrl = function (url) { return ["show", "library", "section"].includes(kindOf(url)); };
 source.isPlaylistUrl = function (url) { return ["season", "list", "all"].includes(kindOf(url)); };
 
 source.getContentDetails = getContentDetails;
@@ -105,8 +113,9 @@ source.getSearchChannelContentsCapabilities = function () {
 source.searchChannelContents = searchChannelContents;
 source.getPlaylist = getPlaylist;
 
-// "Import subscriptions" offers the libraries, so each can be opened as a page.
+// "Import subscriptions" offers TV, Movies and Media, or this source's libraries, as pages.
 source.getUserSubscriptions = function () {
+	if (combined()) { connect(); return PAGES.map((p) => pageUrl("section", p.id)); }
 	return myLibraries(connect()).map((lib) => pageUrl("library", lib.key));
 };
 // Used by Grayjay's "sync history" option: where you stopped in Plex.
@@ -121,7 +130,8 @@ source.getUserHistory = function () {
 
 const WORDS = {
 	event: /\b(sports?|racing|races|motorsports?|motor sports?|wrestling|boxing|mma|football|soccer|rugby|cricket|tennis|golf|cycling)\b/,
-	other: /\b(concerts?|gigs|live music|music videos?|home videos?|home movies|youtube|clips|other videos?|karaoke|workouts?|fitness|training|courses?|tutorials?|lectures?|stand ?up)\b/,
+	other: /\b(concerts?|gigs|live music|music videos?|home videos?|home movies|youtube|clips|other videos?|karaoke|workouts?|fitness|training|courses?|tutorials?|lectures?)\b/,
+	standup: /\b(stand ?up|comedy specials?|comedians?)\b/,
 	tv: /\b(tv|television|tv ?shows?|shows?|series|serials?|dramas?|k ?dramas?|c ?dramas?|episodes?|anime|cartoons?|docuseries|sitcoms?)\b|电视|電視|剧|劇|드라마|ドラマ|アニメ/,
 	movies: /\b(movies?|films?|cinema)\b|电影|電影|影片|영화|映画/,
 	loose: /\b(media|misc|miscellaneous|other|others|personal|videos?|events?|extras?)\b/,
@@ -134,6 +144,7 @@ function sortLibrary(lib) {
 	if (type !== "movie" && type !== "show") return null;
 
 	const title = plain(lib.title);
+	if (WORDS.standup.test(title) || (type === "movie" && /\bcomed(y|ies)\b/.test(title))) return "movies";
 	if (WORDS.event.test(title) || WORDS.other.test(title) || eventPattern().test(title)) return "media";
 
 	const first = type === "show" ? "tv" : "movies";
@@ -164,27 +175,32 @@ function seriesTitle(item) {
 	return item.grandparentTitle;
 }
 
-function belongs(s, item) {
+function libraryOf(s, item) { return s.libs.find((l) => String(l.key) === String(item.librarySectionID)); }
+
+/** "tv", "movies" or "media" for one title. */
+function placeOf(lib, item) { return lib.section !== "media" && isEvent(item) ? "media" : lib.section; }
+
+function belongs(s, item, want) {
 	if (!item || item.type === "photo") return false;
-	const lib = s.libs.find((l) => String(l.key) === String(item.librarySectionID));
-	if (!lib || lib.hidden) return false;
-	if (lib.forced) return true;
-	const home = lib.section !== "media" && isEvent(item) ? "media" : lib.section;
-	return home === section();
+	const lib = libraryOf(s, item);
+	if (!lib || lib.hidden || !lib.section) return false;
+	const place = want || section();
+	return place === "all" || lib.forced || placeOf(lib, item) === place;
 }
 
 /** The libraries that this source shows as pages of their own. */
 function myLibraries(s) {
-	return s.libs.filter((l) => !l.hidden && (l.forced || l.section === section()));
+	return s.libs.filter((l) => !l.hidden && l.section && (combined() || l.forced || l.section === section()));
 }
 
 /** Every library this source has to look in, with a filter where only some titles count. */
-function scopes(s) {
+function scopes(s, want) {
+	const place = want || section();
 	const result = [];
 	for (const lib of s.libs) {
 		if (lib.hidden || !lib.section) continue;
-		if (lib.forced || lib.section === section()) result.push({ lib, only: null });
-		else if (section() === "media") result.push({ lib, only: "events" });
+		if (place === "all" || lib.forced || lib.section === place) result.push({ lib, only: null });
+		else if (place === "media") result.push({ lib, only: "events" });
 	}
 	return result;
 }
@@ -218,7 +234,7 @@ function keepPattern() { return phrasePattern(split(DEFAULT_KEEP).concat(split(t
 function connect() {
 	if (session) return session;
 	if (!bridge.isLoggedIn())
-		throw new ScriptLoginRequiredException("Sign in to Plex: open this source in Grayjay and press Login");
+		throw new ScriptLoginRequiredException("Sign in to Plex: open this source in Grayjay on your phone and press Login. For a TV, then use Send credentials there");
 
 	const server = findServer();
 	const s = {
@@ -233,7 +249,10 @@ function connect() {
 		s.libs = array(body.Directory).map((d) => {
 			const lib = { key: String(d.key), title: d.title || "Library", type: d.type, agent: d.agent || "" };
 			lib.section = sortLibrary(lib);
-			lib.forced = named("alsoShow", lib.title) && lib.section !== null;
+			if (combined() && lib.section !== null)
+				for (const [name, place] of [["tvLibraries", "tv"], ["movieLibraries", "movies"], ["mediaLibraries", "media"]])
+					if (named(name, lib.title)) lib.section = place;
+			lib.forced = !combined() && named("alsoShow", lib.title) && lib.section !== null;
 			lib.hidden = named("hide", lib.title);
 			return lib;
 		});
@@ -444,6 +463,20 @@ class MergedFeed {
 	get finished() { return this.feeds.every((f) => f.finished); }
 }
 
+/** Several feeds taking turns, one item each. */
+class TurnsFeed {
+	constructor(feeds) { this.feeds = feeds; }
+	page(count) {
+		const open = this.feeds.filter((f) => !f.finished);
+		const share = Math.max(1, Math.ceil(count / Math.max(1, open.length)));
+		const pages = open.map((f) => f.page(share));
+		const out = [];
+		for (let i = 0; i < share; i++) for (const page of pages) if (page[i]) out.push(page[i]);
+		return out;
+	}
+	get finished() { return this.feeds.every((f) => f.finished); }
+}
+
 /** A short list that is fetched once. */
 class ListFeed {
 	constructor(load) { this.load = load; this.finished = false; }
@@ -551,33 +584,33 @@ function libraryPath(lib, type, query) {
 	return "/library/sections/" + lib.key + "/all?type=" + type + (query ? "&" + query : "");
 }
 
-function recentFeeds(s) {
-	return scopes(s).map(({ lib, only }) => {
+function recentFeeds(s, want) {
+	return scopes(s, want).map(({ lib, only }) => {
 		const query = only ? eventQuery(lib.type === "show" ? "show.title" : "title") : "";
 		if (query === null) return null;
-		return new Feed(libraryPath(lib, leafType(lib), joinQuery(query, "sort=addedAt:desc")), (i) => belongs(s, i));
+		return new Feed(libraryPath(lib, leafType(lib), joinQuery(query, "sort=addedAt:desc")), (i) => belongs(s, i, want));
 	}).filter(Boolean);
 }
 
 /** Series (or artists) whose title contains the words. */
-function parentFeeds(s, query) {
-	return scopes(s).filter(({ lib }) => parentType(lib)).map(({ lib, only }) => {
+function parentFeeds(s, query, want) {
+	return scopes(s, want).filter(({ lib }) => parentType(lib)).map(({ lib, only }) => {
 		const events = only ? eventQuery("title") : "";
 		if (events === null) return null;
 		return new Feed(libraryPath(lib, parentType(lib),
-			joinQuery(query ? "title=" + encodeURIComponent(query) : "", events, "sort=titleSort")), (i) => belongs(s, i));
+			joinQuery(query ? "title=" + encodeURIComponent(query) : "", events, "sort=titleSort")), (i) => belongs(s, i, want));
 	}).filter(Boolean);
 }
 
-function searchFeeds(query) {
+function searchFeeds(query, want) {
 	const s = connect();
 	if (!query) return [];
 	const parts = [];
 	const episode = /^(.+?)\s+s(\d{1,2})\s*e(\d{1,4})$/i.exec(query);
 	if (episode) {
-		parts.push(new MergedFeed(scopes(s).filter(({ lib }) => lib.type === "show").map(({ lib }) =>
+		parts.push(new MergedFeed(scopes(s, want).filter(({ lib }) => lib.type === "show").map(({ lib }) =>
 			new Feed(libraryPath(lib, TYPE.episode, "show.title=" + encodeURIComponent(episode[1]) +
-				"&season.index=" + Number(episode[2]) + "&episode.index=" + Number(episode[3])), (i) => belongs(s, i))), "none"));
+				"&season.index=" + Number(episode[2]) + "&episode.index=" + Number(episode[3])), (i) => belongs(s, i, want))), "none"));
 		return parts;
 	}
 	// Plex's own search first: it also knows original titles and small typing errors.
@@ -586,18 +619,18 @@ function searchFeeds(query) {
 		const found = [];
 		for (const hub of array(body.Hub)) {
 			if (!["movie", "show", "episode", "clip", "artist", "track"].includes(hub.type)) continue;
-			for (const item of array(hub.Metadata)) if (belongs(s, item)) found.push(item);
+			for (const item of array(hub.Metadata)) if (belongs(s, item, want)) found.push(item);
 		}
 		const rank = (i) => (["show", "movie", "artist"].includes(i.type) ? 0 : 1);
 		return found.map((item, at) => ({ item, at })).sort((a, b) => rank(a.item) - rank(b.item) || a.at - b.at).map((x) => x.item);
 	}));
 	// Then every title that contains the words, page by page.
 	const q = encodeURIComponent(query);
-	parts.push(new MergedFeed(parentFeeds(s, query), "none"));
-	const leaves = (field, sort) => scopes(s).filter(({ lib }) => field === "title" || lib.type === "show").map(({ lib, only }) => {
+	parts.push(new MergedFeed(parentFeeds(s, query, want), "none"));
+	const leaves = (field, sort) => scopes(s, want).filter(({ lib }) => field === "title" || lib.type === "show").map(({ lib, only }) => {
 		const events = only ? eventQuery(lib.type === "show" ? "show.title" : "title") : "";
 		if (events === null) return null;
-		return new Feed(libraryPath(lib, leafType(lib), joinQuery(field + "=" + q, events, sort)), (i) => belongs(s, i));
+		return new Feed(libraryPath(lib, leafType(lib), joinQuery(field + "=" + q, events, sort)), (i) => belongs(s, i, want));
 	}).filter(Boolean);
 	parts.push(new MergedFeed(leaves("title", "sort=addedAt:desc"), "added"));
 	parts.push(new MergedFeed(leaves("show.title", "sort=show.titleSort,season.index,episode.index"), "none"));
@@ -617,6 +650,7 @@ function continueWatching() {
 function getChannel(url) {
 	const s = connect();
 	const { kind, id } = parse(url);
+	if (kind === "section") return sectionChannel(pageOf(id));
 	if (kind === "library") return libraryChannel(library(s, id));
 	return toChannel(one(id));
 }
@@ -624,6 +658,7 @@ function getChannel(url) {
 function getChannelContents(url) {
 	const s = connect();
 	const { kind, id } = parse(url);
+	if (kind === "section") return new FeedPager([new MergedFeed(recentFeeds(s, pageOf(id).section))]);
 	if (kind === "library") {
 		const lib = library(s, id);
 		return new FeedPager([new MergedFeed([
@@ -636,6 +671,7 @@ function searchChannelContents(url, query) {
 	const s = connect();
 	const { kind, id } = parse(url);
 	const q = clean(query);
+	if (kind === "section") return new FeedPager(searchFeeds(q, pageOf(id).section), true);
 	if (kind === "library") {
 		const lib = library(s, id);
 		const parts = [];
@@ -651,7 +687,7 @@ function searchChannelContents(url, query) {
 	})], "none")]);
 }
 
-/** A series page lists its seasons. A library page lists its series, or its films by genre. */
+/** A series page lists its seasons. The other pages list series, or films by genre. */
 function getChannelPlaylists(url) {
 	const s = connect();
 	const { kind, id } = parse(url);
@@ -661,20 +697,31 @@ function getChannelPlaylists(url) {
 			const feed = new Feed(libraryPath(lib, parentType(lib), "sort=titleSort"), (i) => belongs(s, i));
 			return new FeedPager([new MergedFeed([feed], "none")], false, toPlaylist);
 		}
-		const lists = [
-			listCard(lib, "All, A to Z", "sort=titleSort"),
-			listCard(lib, "Not watched yet", "unwatched=1&sort=addedAt:desc"),
-		];
-		try {
-			for (const genre of array(getJson("/library/sections/" + lib.key + "/genre").Directory))
-				if (/^\d+$/.test(String(genre.key))) lists.push(listCard(lib, genre.title, "genre=" + genre.key + "&sort=titleSort"));
-		} catch (e) { note("Plex: no genres for " + lib.title); }
-		return new PlaylistPager(lists, false);
+		return new PlaylistPager(filmLists(lib), false);
+	}
+	if (kind === "section") {
+		const place = pageOf(id).section;
+		const films = s.libs.filter((l) => !l.hidden && l.section === place && l.type === "movie");
+		return new FeedPager([
+			new ListFeed(() => [].concat(...films.map((lib) => filmLists(lib, place, films.length > 1 || place === "media")))),
+			new MergedFeed(parentFeeds(s, "", place), "none"),
+		], false, (x) => (x instanceof PlatformPlaylist ? x : toPlaylist(x)));
 	}
 	const seasons = array(getJson("/library/metadata/" + id + "/children").Metadata)
 		.filter((x) => x.type === "season" || x.type === "album");
 	const show = one(id);
 	return new PlaylistPager([toPlaylist(show)].concat(seasons.map(toPlaylist)), false);
+}
+
+/** One film library as lists: everything, not watched, and each genre. */
+function filmLists(lib, place, named) {
+	const card = (name, query) => listCard(lib, named ? lib.title + ": " + name : name, query, place);
+	const lists = [card("All, A to Z", "sort=titleSort"), card("Not watched yet", "unwatched=1&sort=addedAt:desc")];
+	try {
+		for (const genre of array(getJson("/library/sections/" + lib.key + "/genre").Directory))
+			if (/^\d+$/.test(String(genre.key))) lists.push(card(genre.title, "genre=" + genre.key + "&sort=titleSort"));
+	} catch (e) { note("Plex: no genres for " + lib.title); }
+	return lists;
 }
 
 function getPlaylist(url) {
@@ -683,8 +730,8 @@ function getPlaylist(url) {
 	if (kind === "list") {
 		const lib = library(s, id);
 		const query = params.q || "sort=titleSort";
-		return new PlatformPlaylistDetails(Object.assign(listCard(lib, params.name || lib.title, query), {
-			contents: new VideoListPager(new MergedFeed([new Feed(libraryPath(lib, leafType(lib), query), (i) => belongs(s, i))], "none")),
+		return new PlatformPlaylistDetails(Object.assign(listCard(lib, params.name || lib.title, query, params.place), {
+			contents: new VideoListPager(new MergedFeed([new Feed(libraryPath(lib, leafType(lib), query), (i) => belongs(s, i, params.place))], "none")),
 		}));
 	}
 	const item = one(id);
@@ -698,6 +745,12 @@ function library(s, key) {
 	const lib = s.libs.find((l) => l.key === String(key));
 	if (!lib) throw new UnavailableException("This library is no longer on your Plex server");
 	return lib;
+}
+
+function pageOf(id) {
+	const page = PAGES.find((p) => p.id === Number(id));
+	if (!page) throw new UnavailableException("There is no such page");
+	return page;
 }
 
 function one(id, extra) {
@@ -753,7 +806,11 @@ function author(item) {
 	if (["season", "album"].includes(item.type) && item.parentRatingKey)
 		return new PlatformAuthorLink(new PlatformID(PLATFORM, String(item.parentRatingKey), cfg.id),
 			item.parentTitle || PLATFORM, pageUrl("show", item.parentRatingKey), image(item.parentThumb, 200, 300));
-	const lib = session.libs.find((l) => l.key === String(item.librarySectionID));
+	const lib = libraryOf(session, item);
+	if (combined() && lib && lib.section) {
+		const place = placeOf(lib, item);
+		return pageAuthor(PAGES.find((p) => p.section === place));
+	}
 	const key = lib ? lib.key : String(item.librarySectionID || "0");
 	return new PlatformAuthorLink(new PlatformID(PLATFORM, "library-" + key, cfg.id),
 		lib ? lib.title : item.librarySectionTitle || PLATFORM, pageUrl("library", key), null);
@@ -770,6 +827,29 @@ function toChannel(item) {
 		url: pageUrl("show", item.ratingKey),
 		links: {},
 	});
+}
+
+function pageAuthor(page) {
+	return new PlatformAuthorLink(new PlatformID(PLATFORM, "page-" + page.id, cfg.id), page.name, pageUrl("section", page.id), besideConfig(page.icon));
+}
+
+function sectionChannel(page) {
+	return new PlatformChannel({
+		id: new PlatformID(PLATFORM, "page-" + page.id, cfg.id),
+		name: page.name,
+		thumbnail: besideConfig(page.icon),
+		banner: null,
+		subscribers: 0,
+		description: page.about + " Newest first here; open Playlists to browse by name.",
+		url: pageUrl("section", page.id),
+		links: {},
+	});
+}
+
+/** A file in the same folder as this source's own config. */
+function besideConfig(name) {
+	const at = String(cfg.sourceUrl || "");
+	return /^https?:/.test(at) ? at.replace(/[^\/]*$/, "") + name : null;
 }
 
 function libraryChannel(lib) {
@@ -803,27 +883,33 @@ function toPlaylist(item) {
 	});
 }
 
-function listCard(lib, name, query) {
+function listCard(lib, name, query, place) {
 	return new PlatformPlaylist({
-		id: new PlatformID(PLATFORM, "list-" + lib.key + "-" + query, cfg.id),
+		id: new PlatformID(PLATFORM, "list-" + lib.key + "-" + query + (place ? "-" + place : ""), cfg.id),
 		name,
 		author: new PlatformAuthorLink(new PlatformID(PLATFORM, "library-" + lib.key, cfg.id), lib.title, pageUrl("library", lib.key), null),
 		datetime: 0,
 		thumbnail: null,
 		thumbnails: new Thumbnails([]),
 		videoCount: -1,
-		url: pageUrl("list", lib.key, { q: query, name }),
+		url: pageUrl("list", lib.key, place ? { q: query, name, place } : { q: query, name }),
 	});
 }
 
 function thumbnails(item) {
 	// Grayjay's cards are wide. An episode has a wide still; a film's wide picture is its backdrop.
-	const path = ["movie", "show", "artist"].includes(item.type) && section() !== "media"
+	const path = ["movie", "show", "artist"].includes(item.type) && !isMedia(item)
 		? item.art || item.thumb
 		: item.thumb || item.grandparentThumb || item.art;
 	if (!path) return new Thumbnails([]);
 	return new Thumbnails([[640, 360], [1280, 720]]
 		.map(([w, h]) => [image(path, w, h), h]).filter(([url]) => url).map(([url, h]) => new Thumbnail(url, h)));
+}
+
+function isMedia(item) {
+	if (!combined()) return section() === "media";
+	const lib = libraryOf(session, item);
+	return !!lib && placeOf(lib, item) === "media";
 }
 
 function facts(item) {
@@ -1208,7 +1294,8 @@ function shareUrl(id) {
 	return "https://app.plex.tv/desktop/#!/server/" + session.server.id + "/details?key=" + encodeURIComponent("/library/metadata/" + id);
 }
 function pageUrl(kind, id, extra) {
-	const base = kind === "library" || kind === "list"
+	const base = kind === "section" ? "https://app.plex.tv/desktop/#!/?server=" + session.server.id
+		: kind === "library" || kind === "list"
 		? "https://app.plex.tv/desktop/#!/media/" + session.server.id + "/com.plexapp.plugins.library?source=" + id
 		: shareUrl(id);
 	let url = base + "&grayjay=" + section() + "." + kind + "." + id;
@@ -1240,6 +1327,7 @@ function config() {
 	return cfg;
 }
 function section() { return ((config().constants || {}).section) || "tv"; }
+function combined() { return section() === "all"; }
 function cloud() { return ((config().constants || {}).cloud) || "https://plex.tv"; }
 
 function setting(name) { return opts[name] !== undefined ? opts[name] : (plugin.settings || {})[name]; }

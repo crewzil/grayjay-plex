@@ -5,10 +5,10 @@
 	"authorUrl": "",
 	"platformUrl": "https://app.plex.tv/",
 	"scriptUrl": "./PlexScript.js",
-	"version": 1,
+	"version": 2,
 	"iconUrl": "./PlexMovies.png",
 	"id": "a1f4e0d2-93cb-4a57-8a3b-7e5d0c2b6f22",
-	"scriptSignature": "bfZA1O46Bs0ERYMPogLgug+s9bTc5UW0nOxSoRydTSqeZIRWlDIWTB7rndnwcfwiVxkFzrcLjCkIOy2n40yhcS4/CN83KPP4WZqhrv8H50F2tTZVvBHB3ByPM5HACT56jVFTAXxja7WPz8n76anLM71C2NA9bSIrfcC0ek5l4+aEYN+r/5rmABg8JuVS1bNkZ6srOHbsGlgP7r7NoyJH4AlOYVVUr/3RQ1ku1apfc+8G8chb5iR14DpLQmmmsL+tbuXGV7mjh2XZ31vFbBWJ3bEAIZBDVhIJc2ECYSz4NwlD2otjkdveGVXfr5pxaCYj+jdB1jiY2eoGXeTzyfldcA==",
+	"scriptSignature": "CrUL/9xc5o1ZSBQSRDHqALQb+F29LdKIp4izXDJSDLAflaKrOuqSWV3+SXx3IHm9M7z3e8hFG36Sid9XvLdAMH83VCuqArn9JG/HE0V95XyljmADo8A5rc1jKTQD8S3WtpcoF+mvZOMtz9dbJkiBzI+PJQj3t0DQe7FkWUjIqi545W8pm42Cy9Dd1Cw1nZ+BBMqqK26msGiGu79fCBx+9okG4KCxVbVGRkOTCYDEwVgAtte5U2KqLx1O4AXJm70Xq/VyBJE8j6R8ILnLyqLLnCQhi9Xom0UiLa1PQzO82AJyiUlqAWiJbtlptVj6WUcK7mBlnP8X3XgH72OPX/pVbA==",
 	"scriptPublicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuUNua/+rthxmSCgp9ghlI1l+xpba7g5QB/xMftWjEq4eMo/pBgxmGMbR6pu6M5AkgP+v8CD4i6BLArwjNfP5md4Hb9Md3FnEcFRGpQywd4C5TpNPmd30K6BVjmLy+hdEiyFBffT8Uml7UVpZ6u08dNrbZAzXAjSKWlQFFNK1zyiHQH7XzjRv9fdikMlfWk3pjb4v4amYz+vgcHcLkTLthnFmnXCzvLhocflaXiwXx4oqOFECZLMJV28253JmkWFgPMYfcbQeQgBMIVEhCu4yedwvFCUHzoJfyqTVrxmvSR7Y6aQYVps4pAdMrm+4apNrpRhN1QpS9MzoYVTcxI/ihQIDAQAB",
 	"packages": [
 		"Http"
@@ -140,6 +140,10 @@
 	"changelog": {
 		"1": [
 			"First version"
+		],
+		"2": [
+			"One combined source with TV, Movies and Media as folders",
+			"Standup comedy goes to Movies"
 		]
 	}
 }
