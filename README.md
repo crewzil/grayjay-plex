@@ -18,6 +18,14 @@ Not made or endorsed by Plex or FUTO.
 
 Import Subscriptions on a source's page adds your libraries as pages, so you can browse them by name.
 
+## Install on Android TV
+
+1. Set the sources up on your phone as above. Grayjay's TV screens can't sign in to a source by themselves.
+2. On the TV, open **Sources**, choose **Add source** and enter an address. `tv`, `movies` and `media` are short copies of the three JSON files, so there is less to type.
+3. On the phone, open **TV** in Grayjay's menu, pick your TV and press **Send credentials**. Phone and TV need to be paired with Sync first.
+
+You can also skip the TV install and cast from the phone.
+
 ## How sorting works
 
 1. A library whose name says sport, racing, concerts or home videos goes to Media.

@@ -1,0 +1,145 @@
+{
+	"name": "Plex Movies",
+	"description": "Every film in your own Plex library, in every language.",
+	"author": "Private build",
+	"authorUrl": "",
+	"platformUrl": "https://app.plex.tv/",
+	"scriptUrl": "./PlexScript.js",
+	"version": 1,
+	"iconUrl": "./PlexMovies.png",
+	"id": "a1f4e0d2-93cb-4a57-8a3b-7e5d0c2b6f22",
+	"scriptSignature": "bfZA1O46Bs0ERYMPogLgug+s9bTc5UW0nOxSoRydTSqeZIRWlDIWTB7rndnwcfwiVxkFzrcLjCkIOy2n40yhcS4/CN83KPP4WZqhrv8H50F2tTZVvBHB3ByPM5HACT56jVFTAXxja7WPz8n76anLM71C2NA9bSIrfcC0ek5l4+aEYN+r/5rmABg8JuVS1bNkZ6srOHbsGlgP7r7NoyJH4AlOYVVUr/3RQ1ku1apfc+8G8chb5iR14DpLQmmmsL+tbuXGV7mjh2XZ31vFbBWJ3bEAIZBDVhIJc2ECYSz4NwlD2otjkdveGVXfr5pxaCYj+jdB1jiY2eoGXeTzyfldcA==",
+	"scriptPublicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuUNua/+rthxmSCgp9ghlI1l+xpba7g5QB/xMftWjEq4eMo/pBgxmGMbR6pu6M5AkgP+v8CD4i6BLArwjNfP5md4Hb9Md3FnEcFRGpQywd4C5TpNPmd30K6BVjmLy+hdEiyFBffT8Uml7UVpZ6u08dNrbZAzXAjSKWlQFFNK1zyiHQH7XzjRv9fdikMlfWk3pjb4v4amYz+vgcHcLkTLthnFmnXCzvLhocflaXiwXx4oqOFECZLMJV28253JmkWFgPMYfcbQeQgBMIVEhCu4yedwvFCUHzoJfyqTVrxmvSR7Y6aQYVps4pAdMrm+4apNrpRhN1QpS9MzoYVTcxI/ihQIDAQAB",
+	"packages": [
+		"Http"
+	],
+	"allowEval": false,
+	"allowUrls": [
+		"plex.tv",
+		".plex.direct",
+		".usbx.me"
+	],
+	"enableInHome": true,
+	"enableInSearch": true,
+	"enableInShorts": false,
+	"constants": {
+		"section": "movies"
+	},
+	"authentication": {
+		"loginUrl": "data:text/html;charset=utf-8;base64,PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9ImVuIj48aGVhZD48bWV0YSBjaGFyc2V0PSJ1dGYtOCI+CjxtZXRhIG5hbWU9InZpZXdwb3J0IiBjb250ZW50PSJ3aWR0aD1kZXZpY2Utd2lkdGgsaW5pdGlhbC1zY2FsZT0xIj4KPHRpdGxlPlNpZ24gaW4gdG8gUGxleDwvdGl0bGU+CjxzdHlsZT4KYm9keXttYXJnaW46MDtiYWNrZ3JvdW5kOiMxNzE4MWI7Y29sb3I6I2YyZjJmMjtmb250OjE3cHgvMS41IHN5c3RlbS11aSxzYW5zLXNlcmlmfQptYWlue21heC13aWR0aDoyNnJlbTttYXJnaW46MCBhdXRvO3BhZGRpbmc6MnJlbSAxLjI1cmVtfQpoMXtmb250LXNpemU6MS4zNXJlbTttYXJnaW46MCAwIDEuMjVyZW19Cm9se3BhZGRpbmctbGVmdDoxLjI1cmVtO21hcmdpbjowfWxpe21hcmdpbi1ib3R0b206Ljc1cmVtfQojY29kZXtmb250OjcwMCAzLjI1cmVtLzEuMiB1aS1tb25vc3BhY2UsbW9ub3NwYWNlO2xldHRlci1zcGFjaW5nOi4yNWVtO3RleHQtYWxpZ246Y2VudGVyO21hcmdpbjoxLjVyZW0gMDtwYWRkaW5nOi43NXJlbSAwIC43NXJlbSAuMjVlbTtib3JkZXItcmFkaXVzOi43NXJlbTtiYWNrZ3JvdW5kOiMyNjI4MmQ7Y29sb3I6I2Y1Yjk0Mjt1c2VyLXNlbGVjdDphbGw7LXdlYmtpdC11c2VyLXNlbGVjdDphbGx9CiNzdGF0ZXtjb2xvcjojYzRjNmNiO21pbi1oZWlnaHQ6M2VtfQpidXR0b257Zm9udDppbmhlcml0O3BhZGRpbmc6Ljc1cmVtIDEuMjVyZW07Ym9yZGVyOjA7Ym9yZGVyLXJhZGl1czouNnJlbTtiYWNrZ3JvdW5kOiNmNWI5NDI7Y29sb3I6IzE3MTgxYjtmb250LXdlaWdodDo2MDB9CltoaWRkZW5de2Rpc3BsYXk6bm9uZX0KPC9zdHlsZT48L2hlYWQ+PGJvZHk+PG1haW4+CjxoMT5TaWduIGluIGZvciBQbGV4IE1vdmllczwvaDE+CjxvbD48bGk+T3BlbiA8Yj5wbGV4LnR2L2xpbms8L2I+IGluIGFueSBicm93c2VyLCBvbiB0aGlzIHBob25lIG9yIGFub3RoZXIgZGV2aWNlLjwvbGk+CjxsaT5TaWduIGluIHRvIFBsZXggdGhlcmUgYW5kIGVudGVyIHRoaXMgY29kZTo8L2xpPjwvb2w+CjxkaXYgaWQ9ImNvZGUiIGFyaWEtbGl2ZT0icG9saXRlIj4uLi4uPC9kaXY+CjxwIGlkPSJzdGF0ZSIgcm9sZT0ic3RhdHVzIj5Bc2tpbmcgUGxleCBmb3IgYSBjb2RlLjwvcD4KPGJ1dHRvbiBpZD0iYWdhaW4iIGhpZGRlbj5HZXQgYSBuZXcgY29kZTwvYnV0dG9uPgo8cCBzdHlsZT0iY29sb3I6IzlhOWNhMztmb250LXNpemU6LjlyZW0iPllvdSBuZXZlciB0eXBlIHlvdXIgUGxleCBwYXNzd29yZCBoZXJlLiBMZWF2ZSB0aGlzIHBhZ2Ugb3BlbiwgdGhlbiBjb21lIGJhY2sgdG8gaXQuPC9wPgo8L21haW4+PHNjcmlwdD4KKGZ1bmN0aW9uKCl7CnZhciBhcGk9Imh0dHBzOi8vcGxleC50di9hcGkvdjIiLCQ9ZnVuY3Rpb24oaSl7cmV0dXJuIGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKGkpfSxwaW49bnVsbCxlbmRzPTAsdGltZXI9MCxkb25lPWZhbHNlOwp2YXIgYnl0ZXM9bmV3IFVpbnQ4QXJyYXkoMTYpO2NyeXB0by5nZXRSYW5kb21WYWx1ZXMoYnl0ZXMpOwp2YXIgaWQ9ImdyYXlqYXktIitBcnJheS5wcm90b3R5cGUubWFwLmNhbGwoYnl0ZXMsZnVuY3Rpb24oYil7cmV0dXJuKCIwIitiLnRvU3RyaW5nKDE2KSkuc2xpY2UoLTIpfSkuam9pbigiIik7CmZ1bmN0aW9uIGhlYWRzKHQpe3ZhciBoPXsiQWNjZXB0IjoiYXBwbGljYXRpb24vanNvbiIsIlgtUGxleC1DbGllbnQtSWRlbnRpZmllciI6aWQsIlgtUGxleC1Qcm9kdWN0IjoiR3JheWpheSBQbGV4IE1vdmllcyIsIlgtUGxleC1WZXJzaW9uIjoiMSIsIlgtUGxleC1QbGF0Zm9ybSI6IkFuZHJvaWQiLCJYLVBsZXgtRGV2aWNlIjoiQW5kcm9pZCIsIlgtUGxleC1EZXZpY2UtTmFtZSI6IkdyYXlqYXkgUGxleCBNb3ZpZXMifTtpZih0KWhbIlgtUGxleC1Ub2tlbiJdPXQ7cmV0dXJuIGh9CmZ1bmN0aW9uIHNheSh0LGFnYWluKXskKCJzdGF0ZSIpLnRleHRDb250ZW50PXQ7JCgiYWdhaW4iKS5oaWRkZW49IWFnYWlufQpmdW5jdGlvbiBhc2soKXtjbGVhclRpbWVvdXQodGltZXIpO3Bpbj1udWxsOyQoImNvZGUiKS50ZXh0Q29udGVudD0iLi4uLiI7c2F5KCJBc2tpbmcgUGxleCBmb3IgYSBjb2RlLiIpOwpmZXRjaChhcGkrIi9waW5zIix7bWV0aG9kOiJQT1NUIixoZWFkZXJzOmhlYWRzKCl9KS50aGVuKGZ1bmN0aW9uKHIpe2lmKCFyLm9rKXRocm93IHIuc3RhdHVzO3JldHVybiByLmpzb24oKX0pLnRoZW4oZnVuY3Rpb24ocCl7CnBpbj1wO2VuZHM9RGF0ZS5ub3coKSsoKHAuZXhwaXJlc0lufHw5MDApLTEwKSoxMDAwOyQoImNvZGUiKS50ZXh0Q29udGVudD1wLmNvZGU7c2F5KCJXYWl0aW5nIGZvciB5b3UgdG8gZW50ZXIgdGhlIGNvZGUuIik7dGltZXI9c2V0VGltZW91dChsb29rLDIwMDApCn0pLmNhdGNoKGZ1bmN0aW9uKGUpe3NheSgiUGxleCBkaWQgbm90IGdpdmUgYSBjb2RlICgiKyh0eXBlb2YgZT09PSJudW1iZXIiP2U6Im5vIGNvbm5lY3Rpb24iKSsiKS4iLHRydWUpfSl9CmZ1bmN0aW9uIGxvb2soKXtjbGVhclRpbWVvdXQodGltZXIpO2lmKCFwaW58fGRvbmUpcmV0dXJuOwppZihEYXRlLm5vdygpPmVuZHMpe2FzaygpO3JldHVybn0KZmV0Y2goYXBpKyIvcGlucy8iK3Bpbi5pZCx7aGVhZGVyczpoZWFkcygpfSkudGhlbihmdW5jdGlvbihyKXtpZihyLnN0YXR1cz09PTQwNCl7YXNrKCk7cmV0dXJuIG51bGx9cmV0dXJuIHIub2s/ci5qc29uKCk6e319KS50aGVuKGZ1bmN0aW9uKHApewppZighcClyZXR1cm47aWYocC5hdXRoVG9rZW4pe2ZpbmlzaChwLmF1dGhUb2tlbik7cmV0dXJufXRpbWVyPXNldFRpbWVvdXQobG9vaywyMDAwKX0pLmNhdGNoKGZ1bmN0aW9uKCl7dGltZXI9c2V0VGltZW91dChsb29rLDQwMDApfSl9CmZ1bmN0aW9uIGZpbmlzaCh0KXtkb25lPXRydWU7JCgiY29kZSIpLnRleHRDb250ZW50PSJEb25lIjtzYXkoIlNpZ25lZCBpbi4gR3JheWpheSBpcyBzYXZpbmcgaXQgbm93LiIpOwovKiBHcmF5amF5IHdhdGNoZXMgdGhpcyBwYWdlIGZvciBvbmUgcmVxdWVzdCB0byBwbGV4LnR2IHRoYXQgY2FycmllcyB0aGUgc2lnbi1pbiwga2VlcHMgaXQgZW5jcnlwdGVkLCBhbmQgY2xvc2VzIHRoZSBwYWdlLiAqLwp2YXIgbj0wOyhmdW5jdGlvbiBnbygpe2ZldGNoKGFwaSsiL3Jlc291cmNlcyIse2hlYWRlcnM6aGVhZHModCl9KS5jYXRjaChmdW5jdGlvbigpe30pLnRoZW4oZnVuY3Rpb24oKXtpZigrK248NSlzZXRUaW1lb3V0KGdvLDE1MDApO2Vsc2Ugc2F5KCJHcmF5amF5IGRpZCBub3QgY2xvc2UgdGhpcyBwYWdlLiBHbyBiYWNrIGFuZCBjaGVjayB3aGV0aGVyIHRoZSBzb3VyY2Ugc2hvd3MgTG9nb3V0LiBJZiBub3QsIHRyeSBhZ2Fpbi4iLHRydWUpfSl9KSgpfQokKCJhZ2FpbiIpLm9uY2xpY2s9ZnVuY3Rpb24oKXtkb25lPWZhbHNlO2FzaygpfTsKZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigidmlzaWJpbGl0eWNoYW5nZSIsZnVuY3Rpb24oKXtpZighZG9jdW1lbnQuaGlkZGVuKWxvb2soKX0pOwphc2soKX0pKCk7Cjwvc2NyaXB0PjwvYm9keT48L2h0bWw+Cg==",
+		"domainHeadersToFind": {
+			"plex.tv": [
+				"X-Plex-Token",
+				"X-Plex-Client-Identifier"
+			]
+		}
+	},
+	"settings": [
+		{
+			"name": "Sorting",
+			"description": "Series go to Plex TV, films to Plex Movies, and everything else to Plex Media.",
+			"type": "Header"
+		},
+		{
+			"variable": "alsoShow",
+			"name": "Also show these libraries here",
+			"description": "Plex library names, with commas between them. The whole library then shows in this source.",
+			"type": "String"
+		},
+		{
+			"variable": "hide",
+			"name": "Hide these libraries here",
+			"description": "Plex library names, with commas between them.",
+			"type": "String"
+		},
+		{
+			"variable": "sortEvents",
+			"name": "Move sport out of TV and Movies",
+			"description": "Formula 1, MotoGP, UFC, football and other sport go to Plex Media even when they sit in a TV or film library. Make the same change in all three Plex sources.",
+			"type": "Boolean",
+			"default": "true"
+		},
+		{
+			"variable": "eventNames",
+			"name": "More sport and event names",
+			"description": "Series with one of these names also go to Plex Media, with commas between them. Films do when the title also has a year or a round. Make the same change in all three Plex sources.",
+			"type": "String"
+		},
+		{
+			"variable": "keepNames",
+			"name": "Never treat as sport",
+			"description": "Titles with these words stay in TV or Movies. Drive to Survive and F1 Academy already do.",
+			"type": "String"
+		},
+		{
+			"variable": "continueWatching",
+			"name": "Start with Continue Watching",
+			"description": "Puts what you are part way through in Plex at the top.",
+			"type": "Boolean",
+			"default": "true"
+		},
+		{
+			"name": "Playing",
+			"description": "",
+			"type": "Header"
+		},
+		{
+			"variable": "directSound",
+			"name": "Sound this phone plays by itself",
+			"description": "Files with other sound start as \"Original picture, converted sound\". You can always pick another one under quality.",
+			"type": "Dropdown",
+			"options": [
+				"AAC, MP3, FLAC and Opus",
+				"Those and Dolby Digital",
+				"Everything"
+			],
+			"default": "0"
+		},
+		{
+			"variable": "soundLanguage",
+			"name": "Sound language",
+			"description": "For example English or ko. Empty keeps the choice made in Plex. When set, the choice is also saved in Plex, as Plex's own apps do.",
+			"type": "String"
+		},
+		{
+			"variable": "subtitleLanguage",
+			"name": "Subtitle language",
+			"description": "Adds a quality with these subtitles in the picture when they are inside the file. Also saved in Plex.",
+			"type": "String"
+		},
+		{
+			"variable": "saveProgress",
+			"name": "Save progress to Plex",
+			"description": "Plex then remembers where you stopped and what you watched.",
+			"type": "Boolean",
+			"default": "true"
+		},
+		{
+			"name": "Connection",
+			"description": "",
+			"type": "Header"
+		},
+		{
+			"variable": "serverName",
+			"name": "Plex server name",
+			"description": "Only needed if your account has more than one server.",
+			"type": "String"
+		},
+		{
+			"variable": "linkToken",
+			"name": "Links to pictures and video",
+			"description": "Temporary links stop working after a day or two, so old posters in your history can go blank. Long-lived links keep working, but put your Plex token in Grayjay's history and backups.",
+			"type": "Dropdown",
+			"options": [
+				"Temporary (safer)",
+				"Long-lived"
+			],
+			"default": "0"
+		}
+	],
+	"changelog": {
+		"1": [
+			"First version"
+		]
+	}
+}
